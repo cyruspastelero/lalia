@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <!-- V8 needs to generate code at runtime under the hardened runtime. -->
+    <key>com.apple.security.cs.allow-jit</key>
+    <true/>
+    <!-- Ad-hoc signed builds have no Team ID, so Electron's own frameworks only load with
+         library validation off. Remove this once Lalia is signed with a Developer ID. -->
+    <key>com.apple.security.cs.disable-library-validation</key>
+    <true/>
+    <!-- The microphone, used only while you hold the dictation key. -->
+    <key>com.apple.security.device.audio-input</key>
+    <true/>
+</dict>
+</plist>

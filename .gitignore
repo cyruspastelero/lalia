@@ -1,6 +1,8 @@
 node_modules/
 dist/
 release/
+# build/ is ignored globally; only build/resources (icon, entitlements) belongs in git.
+!build/
 build/bin/
 build/whisper.cpp/
 .DS_Store
