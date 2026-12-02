@@ -44,7 +44,7 @@ const DEFAULTS = Object.freeze({
   },
   history: {
     enabled: true,
-    retentionDays: 30, // 0 = keep forever
+    retentionDays: 7, // 0 = keep forever
   },
   audio: {
     microphoneId: "default",
@@ -148,7 +148,7 @@ class SettingsStore {
     try {
       return sanitize(JSON.parse(fs.readFileSync(this.file, "utf8")));
     } catch (error) {
-      if (error.code !== "ENOENT") console.warn("[settings] unreadable settings file, using defaults", error.message);
+      if (error.code !== "ENOENT") console.warn("[settings] unreadable settings file, using defaults", error.code || error.name);
       return sanitize({});
     }
   }

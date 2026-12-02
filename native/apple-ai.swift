@@ -58,7 +58,9 @@ func cleanup() async {
     guard SystemLanguageModel.default.availability == .available else { fail(cleanupStatus()) }
     do {
         let session = LanguageModelSession(instructions: request.instructions)
-        let response = try await session.respond(to: "<dictation>\n\(request.text)\n</dictation>")
+        // The speaker can't close the wrapper early by saying the tag.
+        let text = request.text.replacingOccurrences(of: "</?dictation>", with: "", options: [.regularExpression, .caseInsensitive])
+        let response = try await session.respond(to: "<dictation>\n\(text)\n</dictation>")
         reply(["text": response.content])
     } catch {
         fail("Apple Intelligence couldn't clean this up: \(error.localizedDescription)")

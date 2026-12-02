@@ -61,7 +61,6 @@ class Overlay {
     });
     window.setAlwaysOnTop(true, "screen-saver");
     window.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
-    window.setIgnoreMouseEvents(false);
     lockDown(window);
     this.ready = new Promise((resolve) => window.webContents.once("did-finish-load", resolve));
     window.loadURL(pageUrl("pill"));

@@ -5,7 +5,7 @@
 
 Lalia is dictation for macOS that stays on your Mac. Hold <kbd>fn</kbd>, say what you want to write, let go, and the text appears wherever your cursor is: an email, a chat, a code editor, a terminal.
 
-There's no account and no subscription. Lalia doesn't send telemetry or check for updates. Your voice is turned into text on your own Mac, by [whisper.cpp](https://github.com/ggml-org/whisper.cpp) running on its GPU. The app only goes online in two cases: when you download a speech model, or when you connect an AI endpoint of your own.
+There's no account and no subscription. Lalia doesn't send telemetry or check for updates. Your voice is turned into text on your own Mac, by [whisper.cpp](https://github.com/ggml-org/whisper.cpp) running on its GPU. The app only goes online when you ask it to: to download a speech model, to reach an AI endpoint of your own, or, if you pick Apple's speech engine, for macOS to fetch Apple's speech model the first time.
 
 The name is Greek: *λαλιά* means speech.
 
@@ -16,7 +16,7 @@ The name is Greek: *λαλιά* means speech.
 - **Or a shortcut.** If you'd rather not hold a key, set a shortcut such as <kbd>⌥</kbd> <kbd>Space</kbd>: press it once to start and again to stop.
 - **Your clipboard is put back.** After pasting, Lalia restores what you had copied before, images included. The one exception is anything an app marked private, like a password from your password manager: Lalia never reads that, so it isn't restored either.
 - **Dictionary.** Teach it names and terms ("Siobhan", "Kubernetes"), spelled the way you want them, and set fixes for words it keeps mishearing.
-- **History.** Recent dictations are kept on your Mac so you can copy one again. They're erased after 30 days by default, and you can turn history off.
+- **History.** Recent dictations are kept on your Mac so you can copy one again. They're erased after a week by default; you can keep them longer, shorter, or turn history off.
 - **Optional AI cleanup.** A language model can tidy up punctuation and remove "um"s. It's off until you turn it on. It can run on your Mac with Apple Intelligence, or through your own [LiteLLM](https://docs.litellm.ai) proxy.
 
 ## Privacy and security
@@ -26,7 +26,7 @@ Lalia was written to be safe to run on a work laptop. Here is what that means in
 - **Nothing leaves your Mac by default.** Speech-to-text runs locally, and the app never contacts a server on its own: no update checks, no analytics, no crash reports.
 - **The microphone is on only while you dictate.** It opens when you press the key and closes when you let go, so the orange microphone dot in the menu bar always tells the truth.
 - **The speech engine is private to Lalia.** `whisper-server` is built from pinned whisper.cpp source, not downloaded as a binary. It listens on `127.0.0.1` only, on a random port, and Lalia patches it so every request must carry a secret that changes at each launch. A web page in your browser can't use it, and Lalia checks that the server answering is really its own.
-- **Models are checked.** Each speech model has a pinned SHA-256. A download that doesn't match is deleted, never loaded.
+- **Models are checked.** Each speech model has a pinned SHA-256. It's checked when the model downloads and again the first time it's used after each launch. A file that doesn't match is deleted, never loaded.
 - **Your own AI endpoint, on your terms.** Endpoints must use HTTPS. Plain HTTP is allowed only for `localhost`. The API key is stored encrypted, with a key macOS keeps in your Keychain, and it's tied to the server you saved it for: if the endpoint address changes, the key isn't sent. Redirects aren't followed, so a key can't be passed on to another host.
 - **The windows can't reach the internet.** The interface runs in Chromium's sandbox with a strict Content Security Policy, and every network request a window makes is blocked. The few things that go online (model downloads, your endpoint) are handled in one place, in the main process.
 - **Locked-down runtime.** The packaged app turns off Electron's Node.js entry points (`RunAsNode`, `NODE_OPTIONS`, the inspector) and checks the integrity of its own code. It ships with no npm packages at runtime.

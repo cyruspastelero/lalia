@@ -124,6 +124,12 @@ class WhisperServer {
   async transcribe(modelPath, wav, { language = "auto", prompt = "", signal } = {}) {
     await this.ensure(modelPath);
     this.touch();
+    // Confirm it's still our server on that port before any audio goes to it.
+    const probe = await fetch(`http://127.0.0.1:${this.port}/`, { headers: this.authHeader(), signal: AbortSignal.timeout(5000) });
+    if (!probe.ok || !this.isOurs(probe)) {
+      await this.stop();
+      throw new Error("The speech engine's port was taken by another program. Try again.");
+    }
     const form = new FormData();
     form.append("file", new Blob([wav], { type: "audio/wav" }), "dictation.wav");
     form.append("response_format", "json");
@@ -139,7 +145,11 @@ class WhisperServer {
     if (!response.ok) throw new Error(`The speech engine answered ${response.status}.`);
     if (!this.isOurs(response)) throw new Error("The speech engine's port was taken by another program.");
     const body = await response.json();
-    if (body.error) throw new Error(`The speech engine failed: ${body.error}`);
+    if (body.error) {
+      const error = new Error(`The speech engine failed: ${String(body.error).slice(0, 200)}`);
+      error.logMessage = "The speech engine reported an error.";
+      throw error;
+    }
     return String(body.text || "");
   }
 

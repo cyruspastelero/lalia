@@ -58,7 +58,11 @@ class AppleAI {
         signal?.removeEventListener("abort", abort);
         if (signal?.aborted) return reject(new Error("Cancelled."));
         if (killedBy) return reject(new Error("Apple's on-device model took too long."));
-        if (code !== 0) return reject(new Error(stderr.trim() || "Apple's on-device model failed."));
+        if (code !== 0) {
+          const error = new Error(stderr.trim().slice(0, 300) || "Apple's on-device model failed.");
+          error.logMessage = `Apple's on-device model failed (exit ${code}).`;
+          return reject(error);
+        }
         try {
           const text = JSON.parse(stdout).text;
           if (typeof text !== "string") throw new Error("no text");

@@ -76,7 +76,7 @@ class EndpointClient {
         temperature: 0.2,
         messages: [
           { role: "system", content: instructions },
-          { role: "user", content: `<dictation>\n${text}\n</dictation>` },
+          { role: "user", content: `<dictation>\n${text.replace(/<\/?dictation>/gi, "")}\n</dictation>` },
         ],
       },
     });

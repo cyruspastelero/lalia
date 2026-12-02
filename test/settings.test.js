@@ -62,3 +62,7 @@ test("an endpoint that breaks the https-or-localhost rule is never stored", () =
   assert.equal(sanitize({ litellm: { baseUrl: "https://user:pw@llm.example.com" } }).litellm.baseUrl, DEFAULTS.litellm.baseUrl);
   assert.equal(sanitize({ litellm: { baseUrl: "https://llm.example.com/v1" } }).litellm.baseUrl, "https://llm.example.com/v1");
 });
+
+test("history is kept for a week unless the user picks otherwise", () => {
+  assert.equal(DEFAULTS.history.retentionDays, 7);
+});

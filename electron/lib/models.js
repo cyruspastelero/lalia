@@ -29,6 +29,39 @@ class ModelStore {
     this.directory = path.join(directory, "models");
     fs.mkdirSync(this.directory, { recursive: true, mode: 0o700 });
     this.downloads = new Map(); // id -> AbortController
+    this.verified = new Map(); // id -> Promise<path>, checked once per launch
+  }
+
+  /**
+   * The model's path, after checking its SHA-256 against the catalog once per launch, so a
+   * file swapped on disk since the download is never handed to whisper.cpp.
+   */
+  verifiedPath(id) {
+    if (!this.verified.has(id)) {
+      const check = this.checkHash(id).catch((error) => {
+        this.verified.delete(id);
+        throw error;
+      });
+      this.verified.set(id, check);
+    }
+    return this.verified.get(id);
+  }
+
+  async checkHash(id) {
+    const model = findModel(id);
+    if (!model) throw new Error(`Unknown model "${id}".`);
+    const file = this.pathFor(id);
+    const hash = createHash("sha256");
+    try {
+      for await (const chunk of fs.createReadStream(file)) hash.update(chunk);
+    } catch (error) {
+      throw new Error(`Couldn't read the ${model.name} model: ${error.code || error.message}`);
+    }
+    if (hash.digest("hex") !== model.sha256) {
+      fs.rmSync(file, { force: true });
+      throw new Error(`The ${model.name} model on disk was changed, so Lalia deleted it. Download it again in Settings.`);
+    }
+    return file;
   }
 
   pathFor(id) {
@@ -107,6 +140,7 @@ class ModelStore {
   }
 
   remove(id) {
+    this.verified.delete(id);
     fs.rmSync(this.pathFor(id), { force: true });
   }
 }

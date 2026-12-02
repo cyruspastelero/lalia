@@ -50,6 +50,8 @@ function lockDownSession() {
   session.defaultSession.setPermissionRequestHandler((webContents, permission, callback) => {
     callback(permission === "media" && overlay.owns(webContents));
   });
+  // The check (not the request) also passes for the app window, so Settings can show
+  // microphone names; it can't open the microphone.
   session.defaultSession.setPermissionCheckHandler((webContents, permission) => {
     return permission === "media" && Boolean(webContents) && (overlay.owns(webContents) || mainWindow.owns(webContents));
   });
@@ -58,7 +60,8 @@ function lockDownSession() {
 /** Registers an IPC handler that only our own windows may call. */
 function handle(channel, handler, { from = "app" } = {}) {
   ipcMain.handle(channel, async (event, ...args) => {
-    const allowed = from === "pill" ? overlay.owns(event.sender) : from === "any" ? overlay.owns(event.sender) || mainWindow.owns(event.sender) : mainWindow.owns(event.sender);
+    const owner = from === "pill" ? overlay.owns(event.sender) : mainWindow.owns(event.sender);
+    const allowed = owner && String(event.senderFrame?.url || "").startsWith("lalia://app/");
     if (!allowed) throw new Error(`"${channel}" isn't available here.`);
     return handler(...args);
   });
@@ -183,12 +186,14 @@ function registerIpc() {
   });
   handle("models:warm-up", async () => {
     const { localModel } = settings.get().transcription;
-    await whisper.ensure(models.pathFor(localModel));
+    await whisper.ensure(await models.verifiedPath(localModel));
     broadcastStatus();
   });
 
-  handle("endpoint:save", ({ baseUrl, key }) => {
-    const url = validateEndpoint(baseUrl).toString().replace(/\/$/, "");
+  handle("endpoint:save", (input) => {
+    const { baseUrl, key } = input ?? {};
+    if (key !== undefined && typeof key !== "string") throw new Error("The API key must be text.");
+    const url = validateEndpoint(String(baseUrl)).toString().replace(/\/$/, "");
     if (key !== undefined) secrets.save(url, key);
     settings.update({ litellm: { baseUrl: url } });
     return status();
@@ -198,7 +203,7 @@ function registerIpc() {
 
   handle("history:list", (query) => history.list({ query: String(query || "") }));
   handle("history:stats", () => history.stats());
-  handle("history:remove", (id) => history.remove(id));
+  handle("history:remove", (id) => history.remove(Number(id)));
   handle("history:clear", () => history.clear());
   handle("history:copy", (text) => copyPrivately(String(text)));
 

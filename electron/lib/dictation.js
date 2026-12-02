@@ -108,7 +108,7 @@ class Dictation extends EventEmitter {
     this.maxTimer = setTimeout(() => this.stop(), MAX_RECORDING_MS);
     if (transcription.engine === "local") {
       // Load the model while the user talks, so it's warm when they stop.
-      this.whisper.ensure(this.models.pathFor(transcription.localModel)).catch((error) => {
+      this.models.verifiedPath(transcription.localModel).then((model) => this.whisper.ensure(model)).catch((error) => {
         this.log.warn("speech engine warm-up failed", { error: error.logMessage || error.message });
       });
     }
@@ -186,7 +186,7 @@ class Dictation extends EventEmitter {
 
   transcribe(wav, transcription, prompt, signal) {
     if (transcription.engine === "local") {
-      return this.whisper.transcribe(this.models.pathFor(transcription.localModel), wav, { language: transcription.language, prompt, signal });
+      return this.models.verifiedPath(transcription.localModel).then((model) => this.whisper.transcribe(model, wav, { language: transcription.language, prompt, signal }));
     }
     if (transcription.engine === "apple") {
       const locale = transcription.language === "auto" ? Intl.DateTimeFormat().resolvedOptions().locale : transcription.language;

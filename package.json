@@ -104,6 +104,7 @@
     "dmg": {
       "title": "Lalia"
     },
-    "publish": null
+    "publish": null,
+    "afterPack": "scripts/after-pack.cjs"
   }
 }
