@@ -113,4 +113,4 @@ async function pasteText(helperPath, text, { restore = true } = {}) {
   });
 }
 
-module.exports = { pasteText, copyText, PASTE_SESSION_TYPE };
+module.exports = { pasteText, copyText };

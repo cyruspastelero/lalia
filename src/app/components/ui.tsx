@@ -135,14 +135,6 @@ export function Mark({ className = "size-5" }: { className?: string }) {
   );
 }
 
-export function Notice({ tone = "neutral", children }: { tone?: "neutral" | "danger"; children: ReactNode }) {
-  return (
-    <div className={`rounded-md border px-3 py-2.5 text-[13px] ${tone === "danger" ? "border-danger/40 text-danger" : "border-line text-muted"}`}>
-      {children}
-    </div>
-  );
-}
-
 export function formatBytes(bytes: number): string {
   return bytes >= 1e9 ? `${(bytes / 1e9).toFixed(1)} GB` : `${Math.round(bytes / 1e6)} MB`;
 }

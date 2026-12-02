@@ -178,4 +178,4 @@ class SettingsStore {
   }
 }
 
-module.exports = { SettingsStore, sanitize, DEFAULTS, DEFAULT_CLEANUP_PROMPT };
+module.exports = { SettingsStore, sanitize, DEFAULTS };

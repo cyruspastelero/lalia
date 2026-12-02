@@ -3,11 +3,8 @@ import Darwin
 
 var fnIsDown = false
 var fnInterrupted = false
-var lastModifierFlags: NSEvent.ModifierFlags = []
-var suppressedMouseButtons: Set<String> = []
 
 struct ListenerConfig: Decodable {
-    var mouseButtons: Set<String> = []
     var suppressGlobeAction: Bool = false
 }
 
@@ -20,8 +17,6 @@ func emitWarning(_ message: String) {
     FileHandle.standardError.write((message + "\n").data(using: .utf8)!)
 }
 
-// Mouse buttons arrive as a positional comma-separated list; everything else is
-// an explicit flag.
 func parseArguments() -> (config: ListenerConfig, statePath: String?, restoreLeftoverPreferenceOnly: Bool) {
     var config = ListenerConfig()
     var statePath: String?
@@ -37,11 +32,7 @@ func parseArguments() -> (config: ListenerConfig, statePath: String?, restoreLef
         case "--restore-leftover-globe-preference":
             restoreLeftoverPreferenceOnly = true
         default:
-            config.mouseButtons.formUnion(
-                argument.split(separator: ",")
-                    .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-                    .filter { !$0.isEmpty }
-            )
+            emitWarning("Ignored unknown argument \(argument)")
         }
     }
 
@@ -177,8 +168,6 @@ enum GlobeSystemAction {
 }
 
 func applyConfiguration(_ config: ListenerConfig) {
-    suppressedMouseButtons = config.mouseButtons
-    updateMouseEventTap()
     if config.suppressGlobeAction {
         GlobeSystemAction.apply()
     } else {
@@ -198,92 +187,7 @@ let rightModifiers: [(UInt16, NSEvent.ModifierFlags, String)] = [
     (61, .option, "RightOption"),
     (54, .command, "RightCommand"),
     (62, .control, "RightControl"),
-    (60, .shift, "RightShift"),
 ]
-
-let modifierMask: NSEvent.ModifierFlags = [.control, .command, .option, .shift]
-
-let releases: [(NSEvent.ModifierFlags, String)] = [
-    (.control, "control"),
-    (.command, "command"),
-    (.option, "option"),
-    (.shift, "shift"),
-]
-
-func mouseButtonName(_ buttonNumber: Int) -> String? {
-    switch buttonNumber {
-    case 3:
-        return "MouseButton4"
-    case 4:
-        return "MouseButton5"
-    default:
-        return nil
-    }
-}
-
-func emitMouseEvent(_ type: CGEventType, _ event: CGEvent) -> Bool {
-    guard type == .otherMouseDown || type == .otherMouseUp else { return false }
-
-    let buttonNumber = Int(event.getIntegerValueField(.mouseEventButtonNumber))
-    guard let buttonName = mouseButtonName(buttonNumber) else { return false }
-
-    emit(type == .otherMouseDown ? "MOUSE_BUTTON_DOWN:\(buttonName)" : "MOUSE_BUTTON_UP:\(buttonName)")
-    return suppressedMouseButtons.contains(buttonName)
-}
-
-let mouseEventMask =
-    (1 << CGEventType.otherMouseDown.rawValue) |
-    (1 << CGEventType.otherMouseUp.rawValue)
-
-var mouseEventTapPort: CFMachPort?
-var mouseRunLoopSource: CFRunLoopSource?
-
-// The active tap can suppress configured side buttons and is Accessibility-
-// protected, so keep it absent until a mouse-button hotkey actually needs it.
-func updateMouseEventTap() {
-    if suppressedMouseButtons.isEmpty {
-        if let mouseEventTapPort {
-            CGEvent.tapEnable(tap: mouseEventTapPort, enable: false)
-            if let mouseRunLoopSource {
-                CFRunLoopRemoveSource(CFRunLoopGetMain(), mouseRunLoopSource, .commonModes)
-            }
-        }
-        mouseEventTapPort = nil
-        mouseRunLoopSource = nil
-        return
-    }
-    if mouseEventTapPort != nil { return }
-
-    guard let tap = CGEvent.tapCreate(
-        tap: .cgSessionEventTap,
-        place: .headInsertEventTap,
-        options: .defaultTap,
-        eventsOfInterest: CGEventMask(mouseEventMask),
-        callback: { _, type, event, _ in
-            if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
-                if let mouseEventTapPort {
-                    CGEvent.tapEnable(tap: mouseEventTapPort, enable: true)
-                }
-                return Unmanaged.passUnretained(event)
-            }
-
-            if emitMouseEvent(type, event) {
-                return nil
-            }
-
-            return Unmanaged.passUnretained(event)
-        },
-        userInfo: nil
-    ) else {
-        emitWarning("Failed to create mouse event tap")
-        return
-    }
-
-    mouseEventTapPort = tap
-    mouseRunLoopSource = CFMachPortCreateRunLoopSource(kCFAllocatorDefault, tap, 0)
-    CFRunLoopAddSource(CFRunLoopGetMain(), mouseRunLoopSource, .commonModes)
-    CGEvent.tapEnable(tap: tap, enable: true)
-}
 
 guard let monitor = NSEvent.addGlobalMonitorForEvents(matching: .flagsChanged, handler: { event in
     let flags = event.modifierFlags
@@ -306,17 +210,6 @@ guard let monitor = NSEvent.addGlobalMonitorForEvents(matching: .flagsChanged, h
             break
         }
     }
-
-    let currentModifiers = flags.intersection(modifierMask)
-    if currentModifiers != lastModifierFlags {
-        let released = lastModifierFlags.subtracting(currentModifiers)
-        for (flag, name) in releases {
-            if released.contains(flag) {
-                emit("MODIFIER_UP:\(name)")
-            }
-        }
-        lastModifierFlags = currentModifiers
-    }
 }) else {
     emitWarning("Failed to create event monitor")
     GlobeSystemAction.restore()
@@ -337,12 +230,6 @@ func shutdownListener() -> Never {
     NSEvent.removeMonitor(monitor)
     if let keyMonitor {
         NSEvent.removeMonitor(keyMonitor)
-    }
-    if let mouseEventTapPort {
-        CGEvent.tapEnable(tap: mouseEventTapPort, enable: false)
-    }
-    if let mouseRunLoopSource {
-        CFRunLoopRemoveSource(CFRunLoopGetMain(), mouseRunLoopSource, .commonModes)
     }
     exit(0)
 }

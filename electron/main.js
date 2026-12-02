@@ -204,7 +204,7 @@ function registerIpc() {
 
   handle("dictation:toggle", () => dictation.toggle());
   handle("app:open-link", (name) => {
-    const links = { litellm: "https://docs.litellm.ai/docs/simple_proxy", source: "https://github.com/OpenWhispr/openwhispr" };
+    const links = { litellm: "https://docs.litellm.ai/docs/simple_proxy", source: "https://github.com/cyruspastelero/lalia" };
     if (!links[name]) throw new Error("Unknown link.");
     return shell.openExternal(links[name]);
   });

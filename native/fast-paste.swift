@@ -20,11 +20,6 @@ if !AXIsProcessTrusted() {
     }
 }
 
-// Selection capture sends ⌘C and reports which app received it, so the caller
-// can tell a copied selection from a target that changed underneath it. With no
-// arguments this stays what the paste path expects: ⌘V, no output.
-let copyMode = CommandLine.arguments.contains("--copy")
-let shortcutCharacter = copyMode ? "c" : "v"
 
 func argument(after flag: String) -> String? {
     guard let index = CommandLine.arguments.firstIndex(of: flag),
@@ -40,8 +35,7 @@ func argument(after flag: String) -> String? {
 // PASTE_NOT_READ; a typed transcript prints PASTE_TYPED, having never touched
 // the pasteboard.
 let pasteSession: (budgetMs: Int, id: String, transcript: String)? = {
-    guard !copyMode,
-          let budgetMs = argument(after: "--await-read").flatMap({ Int($0) }),
+    guard let budgetMs = argument(after: "--await-read").flatMap({ Int($0) }),
           let id = argument(after: "--session") else { return nil }
     let transcript = String(decoding: FileHandle.standardInput.readDataToEndOfFile(), as: UTF8.self)
     return (budgetMs, id, transcript)
@@ -131,8 +125,7 @@ func type(_ chunks: [[UniChar]], into pid: pid_t) -> Bool {
 
 // With a paste session the transcript comes on stdin and the pasteboard still holds
 // the user's clipboard; without one the caller has already put it on the pasteboard.
-if !copyMode,
-   let browser = NSWorkspace.shared.frontmostApplication,
+if let browser = NSWorkspace.shared.frontmostApplication,
    let bundleId = browser.bundleIdentifier, isTypedBrowser(bundleId),
    keyboardIsPlainLayout(),
    let text = pasteSession?.transcript ?? NSPasteboard.general.string(forType: .string),
@@ -198,7 +191,7 @@ func lookupVirtualKey(for character: String) -> CGKeyCode? {
 
 // Do not post the old US-ANSI fallback key code: on a non-QWERTY layout it
 // can invoke a different shortcut while still reporting a successful paste.
-guard let virtualKey = lookupVirtualKey(for: shortcutCharacter) else {
+guard let virtualKey = lookupVirtualKey(for: "v") else {
     exit(3)
 }
 
@@ -260,12 +253,6 @@ final class TranscriptPromise: NSObject, NSPasteboardItemDataProvider {
 }
 // End of TranscriptPromise.
 
-// Resolved before the keystroke is posted: this is the app that will receive it.
-let target = copyMode ? NSWorkspace.shared.frontmostApplication : nil
-if copyMode && target == nil {
-    exit(1)
-}
-
 guard let keyDown = CGEvent(keyboardEventSource: nil, virtualKey: virtualKey, keyDown: true),
       let keyUp = CGEvent(keyboardEventSource: nil, virtualKey: virtualKey, keyDown: false) else {
     exit(1)
@@ -283,16 +270,10 @@ keyDown.flags = .maskCommand
 keyUp.flags = .maskCommand
 keyDown.post(tap: .cgSessionEventTap)
 let postedAt = ProcessInfo.processInfo.systemUptime
-if !copyMode {
-    reportPosted(typed: false)
-}
+reportPosted(typed: false)
 usleep(8000)
 keyUp.post(tap: .cgSessionEventTap)
 usleep(20000)
-
-if let target = target {
-    print("COPY_OK \(target.processIdentifier) \(target.localizedName ?? "")")
-}
 
 if let pasteSession = pasteSession, let promise = promise {
     print(promise.waitForRead(postedAt: postedAt, budgetMs: pasteSession.budgetMs))

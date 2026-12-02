@@ -47,4 +47,4 @@ function endpointUrl(base, path) {
   return `${url.origin}${prefix}/${path.replace(/^\/+/, "")}`;
 }
 
-module.exports = { EndpointError, validateEndpoint, originOf, endpointUrl, isLoopback };
+module.exports = { validateEndpoint, originOf, endpointUrl };

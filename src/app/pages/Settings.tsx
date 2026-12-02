@@ -286,7 +286,7 @@ export function SettingsPage({ settings, status, update }: SettingsProps) {
       <Section id="about" title="About">
         <Row label={`Lalia ${status.version}`} hint="Private dictation for macOS. MIT licensed. Built on OpenWhispr and whisper.cpp.">
           <Button size="sm" variant="ghost" onClick={() => lalia().app.openLink("source")}>
-            OpenWhispr
+            Source code
           </Button>
         </Row>
       </Section>

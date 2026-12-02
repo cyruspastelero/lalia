@@ -111,4 +111,4 @@ class ModelStore {
   }
 }
 
-module.exports = { ModelStore, CATALOG, findModel };
+module.exports = { ModelStore };

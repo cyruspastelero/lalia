@@ -112,7 +112,7 @@ class Hotkeys extends EventEmitter {
   }
 
   sendListenerConfig() {
-    this.listener?.stdin.write(`${JSON.stringify({ mouseButtons: [], suppressGlobeAction: Boolean(this.wantsGlobeSuppressed()) })}\n`);
+    this.listener?.stdin.write(`${JSON.stringify({ suppressGlobeAction: Boolean(this.wantsGlobeSuppressed()) })}\n`);
   }
 
   handleLine(line) {

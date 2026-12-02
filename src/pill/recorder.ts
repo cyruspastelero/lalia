@@ -2,7 +2,7 @@
 // only while recording, so the macOS mic indicator means Lalia is listening right now.
 import workletUrl from "./capture-worklet.js?url";
 
-export const SAMPLE_RATE = 16000;
+const SAMPLE_RATE = 16000;
 
 export interface Recording {
   wav: Uint8Array;
