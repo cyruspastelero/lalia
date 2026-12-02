@@ -1,0 +1,39 @@
+{
+  "name": "lalia",
+  "productName": "Lalia",
+  "version": "0.1.0",
+  "description": "Private dictation for macOS. Speak, and the text lands where you type.",
+  "main": "electron/main.js",
+  "private": true,
+  "license": "MIT",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build:native": "node scripts/build-native.mjs",
+    "build:whisper": "bash scripts/build-whisper.sh",
+    "build:renderer": "vite build",
+    "dev": "node scripts/dev.mjs",
+    "start": "npm run build:renderer && electron .",
+    "dist": "npm run build:native && npm run build:whisper && npm run build:renderer && electron-builder --mac --arm64",
+    "pack": "npm run build:native && npm run build:whisper && npm run build:renderer && electron-builder --mac --arm64 --dir",
+    "test": "node --test --test-concurrency=1 --test-timeout=240000 \"test/*.test.js\"",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "check": "npm run typecheck && npm test"
+  },
+  "devDependencies": {
+    "@fontsource-variable/geist": "^5.2.8",
+    "@fontsource-variable/geist-mono": "^5.2.7",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "^6.0.0",
+    "electron": "^45.6.0",
+    "electron-builder": "^26.18.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^6.0.0",
+    "vite": "^8.4.1"
+  }
+}

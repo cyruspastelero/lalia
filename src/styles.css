@@ -1,0 +1,98 @@
+@import "tailwindcss";
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/geist-mono";
+
+@custom-variant dark (@media (prefers-color-scheme: dark));
+
+@theme {
+  --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, monospace;
+
+  --color-paper: #ffffff;
+  --color-ink: #000000;
+  --color-line: #e5e5e5;
+  --color-wash: #f5f5f5;
+  --color-muted: #6b6b6b;
+  --color-faint: #a3a3a3;
+  --color-live: #e5484d;
+  --color-danger: #c8312f;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-paper: #000000;
+    --color-ink: #ffffff;
+    --color-line: #1f1f1f;
+    --color-wash: #0f0f0f;
+    --color-muted: #9a9a9a;
+    --color-faint: #5c5c5c;
+    --color-danger: #ff6369;
+  }
+}
+
+@layer base {
+  html {
+    color-scheme: light dark;
+    -webkit-font-smoothing: antialiased;
+    font-feature-settings: "ss01", "cv11";
+  }
+  body {
+    @apply bg-paper text-ink font-sans text-[14px] leading-[1.5];
+    margin: 0;
+    user-select: none;
+    cursor: default;
+  }
+  input,
+  textarea,
+  select {
+    user-select: text;
+    cursor: text;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+  ::selection {
+    background: var(--color-ink);
+    color: var(--color-paper);
+  }
+}
+
+/* The pill window is transparent; only the capsule draws. */
+.pill-page,
+.pill-page body {
+  background: transparent !important;
+  overflow: hidden;
+}
+
+.drag {
+  -webkit-app-region: drag;
+}
+.no-drag {
+  -webkit-app-region: no-drag;
+}
+
+@keyframes keycap-press {
+  0%, 30% { transform: translateY(0); box-shadow: 0 3px 0 var(--color-line), 0 3px 0 1px var(--color-line); }
+  40%, 80% { transform: translateY(3px); box-shadow: 0 0 0 var(--color-line), 0 0 0 1px var(--color-line); }
+  90%, 100% { transform: translateY(0); box-shadow: 0 3px 0 var(--color-line), 0 3px 0 1px var(--color-line); }
+}
+
+@keyframes shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+
+@keyframes live-dot {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

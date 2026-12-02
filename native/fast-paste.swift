@@ -21,8 +21,8 @@ func argument(after flag: String) -> String? {
 
 // `--await-read <ms> --session <id>` pastes the transcript given on stdin and
 // reports when the target reads it, so the caller restores the user's clipboard
-// after the paste has landed instead of on a timer that a late reader outlasts
-// (#1740). Prints PASTE_POSTED as soon as the transcript starts going out, then
+// after the paste has landed instead of on a timer that a late reader outlasts.
+// Prints PASTE_POSTED as soon as the transcript starts going out, then
 // PASTE_READ <ms after ⌘V>, PASTE_REPLACED (something else was copied first) or
 // PASTE_NOT_READ; a typed transcript prints PASTE_TYPED, having never touched
 // the pasteboard.
@@ -189,8 +189,8 @@ guard let virtualKey = lookupVirtualKey(for: shortcutCharacter) else {
     exit(3)
 }
 
-// Keep in sync with PASTE_SESSION_TYPE in src/helpers/clipboard.js.
-let pasteSessionType = NSPasteboard.PasteboardType("com.openwhispr.paste-session")
+// Keep in sync with PASTE_SESSION_TYPE in electron/lib/paste.js.
+let pasteSessionType = NSPasteboard.PasteboardType("app.lalia.paste-session")
 let transientType = NSPasteboard.PasteboardType("org.nspasteboard.TransientType")
 
 // Hands the transcript over only when a reader asks for it, which is how the
