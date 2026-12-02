@@ -9,8 +9,7 @@ const PILL_WIDTH = 280;
 const PILL_HEIGHT = 72;
 
 function pageUrl(page) {
-  const dev = process.env.LALIA_DEV_SERVER;
-  return dev ? `${dev}/${page}.html` : `lalia://app/${page}.html`;
+  return `lalia://app/${page}.html`;
 }
 
 function securePreferences(preload) {

@@ -1,7 +1,7 @@
 "use strict";
 
 const path = require("node:path");
-const { app, ipcMain, protocol, session, systemPreferences, shell, clipboard, Menu, Tray, nativeImage, globalShortcut } = require("electron");
+const { app, ipcMain, protocol, session, systemPreferences, shell, Menu, Tray, nativeImage, globalShortcut } = require("electron");
 const { SettingsStore } = require("./lib/settings");
 const { SecretStore } = require("./lib/secrets");
 const { HistoryStore } = require("./lib/history");
@@ -10,7 +10,7 @@ const { WhisperServer } = require("./lib/whisperServer");
 const { EndpointClient } = require("./lib/litellm");
 const { Hotkeys } = require("./lib/hotkeys");
 const { Dictation } = require("./lib/dictation");
-const { pasteText } = require("./lib/paste");
+const { pasteText, copyText } = require("./lib/paste");
 const { Overlay, MainWindow, serveRenderer } = require("./lib/windows");
 const { createLog } = require("./lib/log");
 const { validateEndpoint } = require("./lib/endpointPolicy");
@@ -28,7 +28,11 @@ if (!app.requestSingleInstanceLock()) {
 const userData = app.getPath("userData");
 const binDirectory = app.isPackaged ? path.join(process.resourcesPath, "bin") : path.join(__dirname, "..", "build", "bin");
 const preload = path.join(__dirname, "preload.js");
+// LALIA_DEV (debug logs, renderer console on stderr) is for source builds only.
+if (app.isPackaged) delete process.env.LALIA_DEV;
 const log = createLog(userData, { minimum: process.env.LALIA_DEV ? "debug" : "info" });
+const helper = (name) => path.join(binDirectory, name);
+const copyPrivately = (text) => copyText(helper("lalia-paste"), text);
 
 let settings, secrets, history, models, whisper, endpoint, apple, hotkeys, dictation, overlay, mainWindow, tray;
 
@@ -36,7 +40,6 @@ let settings, secrets, history, models, whisper, endpoint, apple, hotkeys, dicta
 
 function lockDownSession() {
   const allowedPrefixes = ["lalia://", "devtools://"];
-  if (process.env.LALIA_DEV_SERVER) allowedPrefixes.push(process.env.LALIA_DEV_SERVER, process.env.LALIA_DEV_SERVER.replace("http", "ws"));
   // Pages never reach the network. Everything online goes through the main process.
   session.defaultSession.webRequest.onBeforeRequest((details, callback) => {
     const allowed = allowedPrefixes.some((prefix) => details.url.startsWith(prefix)) || details.url.startsWith("data:");
@@ -113,8 +116,8 @@ function updateTray() {
       { label: dictation.readiness() || hotkeyLabel(settings.get().hotkey), enabled: false },
       { type: "separator" },
       { label: recording ? "Stop dictation" : "Start dictation", click: () => dictation.toggle(), enabled: dictation.state !== "processing" },
-      { label: "Paste last transcript", enabled: Boolean(latest), click: () => latest && pasteText(path.join(binDirectory, "lalia-paste"), latest.text, { restore: settings.get().output.restoreClipboard }) },
-      { label: "Copy last transcript", enabled: Boolean(latest), click: () => latest && clipboard.writeText(latest.text) },
+      { label: "Paste last transcript", enabled: Boolean(latest), click: () => latest && pasteText(helper("lalia-paste"), latest.text, { restore: settings.get().output.restoreClipboard }) },
+      { label: "Copy last transcript", enabled: Boolean(latest), click: () => latest && copyPrivately(latest.text) },
       { type: "separator" },
       { label: "Open Lalia…", click: () => mainWindow.open("home") },
       { label: "Settings…", accelerator: "Command+,", click: () => mainWindow.open("settings") },
@@ -197,7 +200,7 @@ function registerIpc() {
   handle("history:stats", () => history.stats());
   handle("history:remove", (id) => history.remove(id));
   handle("history:clear", () => history.clear());
-  handle("history:copy", (text) => clipboard.writeText(String(text)));
+  handle("history:copy", (text) => copyPrivately(String(text)));
 
   handle("dictation:toggle", () => dictation.toggle());
   handle("app:open-link", (name) => {
@@ -239,8 +242,8 @@ app.whenReady().then(() => {
   apple = new AppleAI(path.join(binDirectory, "lalia-apple"));
   overlay = new Overlay(preload);
   mainWindow = new MainWindow(preload);
-  const paste = (text, options) => pasteText(path.join(binDirectory, "lalia-paste"), text, options);
-  paste.copy = (text) => clipboard.writeText(text);
+  const paste = (text, options) => pasteText(helper("lalia-paste"), text, options);
+  paste.copy = copyPrivately;
   dictation = new Dictation({ settings, history, models, whisper, endpoint, apple, paste, overlay, log });
   apple.status().then((appleStatus) => {
     dictation.appleStatus = appleStatus;

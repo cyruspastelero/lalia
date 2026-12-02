@@ -58,9 +58,11 @@ class WhisperServer {
   async start(modelPath) {
     this.port = await freePort();
     this.token = randomBytes(32).toString("hex");
+    // Never sent to the server, only echoed by it: proof that the port is really ours.
+    this.proof = randomBytes(16).toString("hex");
     const args = ["-m", modelPath, "--host", "127.0.0.1", "--port", String(this.port), "-nt", "-t", String(performanceCores())];
     const child = spawn(this.binaryPath, args, {
-      env: { LALIA_SERVER_TOKEN: this.token, TMPDIR: os.tmpdir() },
+      env: { LALIA_SERVER_TOKEN: this.token, LALIA_SERVER_PROOF: this.proof, TMPDIR: os.tmpdir() },
       stdio: ["ignore", "ignore", "pipe"],
     });
     this.process = child;
@@ -82,18 +84,27 @@ class WhisperServer {
       }
       try {
         const response = await fetch(`http://127.0.0.1:${this.port}/`, { headers: this.authHeader() });
+        if (response.ok && !this.isOurs(response)) {
+          await this.stop();
+          throw new Error("Another program answered on the speech engine's port. Try again.");
+        }
         if (response.ok) {
           this.log.info("whisper-server ready", { port: this.port });
           this.touch();
           return;
         }
-      } catch {
+      } catch (error) {
+        if (!this.process) throw error;
         // not listening yet
       }
       await new Promise((resolve) => setTimeout(resolve, 250));
     }
     await this.stop();
     throw new Error("The speech engine took too long to start.");
+  }
+
+  isOurs(response) {
+    return response.headers.get("x-lalia-proof") === this.proof;
   }
 
   authHeader() {
@@ -126,6 +137,7 @@ class WhisperServer {
       signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(120_000)]) : AbortSignal.timeout(120_000),
     });
     if (!response.ok) throw new Error(`The speech engine answered ${response.status}.`);
+    if (!this.isOurs(response)) throw new Error("The speech engine's port was taken by another program.");
     const body = await response.json();
     if (body.error) throw new Error(`The speech engine failed: ${body.error}`);
     return String(body.text || "");

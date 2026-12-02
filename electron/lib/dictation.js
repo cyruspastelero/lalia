@@ -4,13 +4,14 @@
 
 const { EventEmitter } = require("node:events");
 const { globalShortcut } = require("electron");
-const { cleanTranscript, applyReplacements, applySpelling, vocabularyPrompt, finishForPaste } = require("./text");
+const { cleanTranscript, applyReplacements, applySpelling, vocabularyPrompt, finishForPaste, plausibleCleanup } = require("./text");
 const { stripWrapping } = require("./litellm");
 
 const TAP_TO_LOCK_MS = 300; // a quick tap on a hold key starts hands-free recording
 const MIN_AUDIO_MS = 300;
 const SILENCE_PEAK = 0.004; // RMS; quieter than this throughout means nobody spoke
 const MAX_RECORDING_MS = 10 * 60 * 1000;
+const AUDIO_HANDOFF_MS = 15_000;
 
 class Dictation extends EventEmitter {
   constructor({ settings, history, models, whisper, endpoint, apple, paste, overlay, log }) {
@@ -25,7 +26,7 @@ class Dictation extends EventEmitter {
   }
 
   setState(state, detail = {}) {
-    this.log.debug("dictation state", { from: this.state, to: state, locked: this.locked });
+    this.log.info("dictation state", { from: this.state, to: state, locked: this.locked });
     this.state = state;
     this.emit("state", { state, locked: this.locked, ...detail });
   }
@@ -83,7 +84,7 @@ class Dictation extends EventEmitter {
     const { cleanup } = this.settings.get();
     if (cleanup.provider === "apple") {
       if (this.appleStatus.cleanup !== "available") throw new Error(this.appleStatus.cleanup || "Apple Intelligence isn't available.");
-      return this.apple.cleanup({ instructions: cleanup.prompt, text });
+      return this.apple.cleanup({ instructions: cleanup.prompt, text, signal });
     }
     return this.endpoint.cleanup({ model: cleanup.model, instructions: cleanup.prompt, text, signal });
   }
@@ -108,13 +109,14 @@ class Dictation extends EventEmitter {
     if (transcription.engine === "local") {
       // Load the model while the user talks, so it's warm when they stop.
       this.whisper.ensure(this.models.pathFor(transcription.localModel)).catch((error) => {
-        this.log.warn("speech engine warm-up failed", { error: error.message });
+        this.log.warn("speech engine warm-up failed", { error: error.logMessage || error.message });
       });
     }
   }
 
   endRecording() {
     clearTimeout(this.maxTimer);
+    clearTimeout(this.audioTimer);
     globalShortcut.unregister("Escape");
   }
 
@@ -123,6 +125,10 @@ class Dictation extends EventEmitter {
     this.endRecording();
     this.setState("processing");
     this.overlay.send({ type: "stop" });
+    // If the pill never hands the recording over, don't leave the hotkey dead.
+    this.audioTimer = setTimeout(() => {
+      if (this.state === "processing" && !this.processing) this.recordingFailed("The recording didn't come through. Try again.");
+    }, AUDIO_HANDOFF_MS);
   }
 
   cancel() {
@@ -147,6 +153,7 @@ class Dictation extends EventEmitter {
   async handleAudio(wav, durationMs, peak = 1) {
     this.log.debug("recording received", { bytes: wav.byteLength, durationMs, peak: Number(peak.toFixed(4)), state: this.state });
     if (this.state !== "processing") return;
+    clearTimeout(this.audioTimer);
     this.locked = false;
     if (durationMs < MIN_AUDIO_MS) {
       this.overlay.hideSoon(0);
@@ -168,10 +175,10 @@ class Dictation extends EventEmitter {
       this.setState("idle", { last: result });
     } catch (error) {
       if (controller.signal.aborted) return;
-      this.log.error("dictation failed", { error: error.message });
+      this.log.error("dictation failed", { error: error.logMessage || error.message });
       this.overlay.send({ type: "error", message: error.message });
       this.overlay.hideSoon(4000);
-      this.setState("idle", { error: error.message });
+      this.setState("idle", { error: error.logMessage || error.message });
     } finally {
       if (this.processing === controller) this.processing = null;
     }
@@ -183,7 +190,7 @@ class Dictation extends EventEmitter {
     }
     if (transcription.engine === "apple") {
       const locale = transcription.language === "auto" ? Intl.DateTimeFormat().resolvedOptions().locale : transcription.language;
-      return this.apple.transcribe({ wav, locale });
+      return this.apple.transcribe({ wav, locale, signal });
     }
     return this.endpoint.transcribe({ model: transcription.remoteModel, wav, language: transcription.language, prompt, signal });
   }
@@ -205,15 +212,19 @@ class Dictation extends EventEmitter {
     if (cleanup.enabled) {
       this.overlay.send({ type: "cleaning" });
       try {
-        text = polish(stripWrapping(await this.cleanUp(text, signal)));
+        const candidate = polish(stripWrapping(await this.cleanUp(text, signal)));
+        if (!plausibleCleanup(text, candidate)) throw new Error("the model rewrote the dictation instead of cleaning it");
+        text = candidate;
         cleaned = true;
       } catch (error) {
         if (signal.aborted) throw error;
-        this.log.warn("cleanup failed, pasting the raw transcript", { error: error.message });
+        this.log.warn("cleanup failed, pasting the raw transcript", { error: error.logMessage || error.message });
         notice = "AI cleanup failed, so this is the raw transcript.";
       }
     }
 
+    // Esc while the model was working: nothing may land in whatever app is in front now.
+    if (signal.aborted) throw new Error("Cancelled.");
     const finalText = finishForPaste(text, output);
     let pasted = false;
     if (output.autoPaste) {
@@ -227,7 +238,7 @@ class Dictation extends EventEmitter {
         if (result.reason === "accessibility") this.emit("needs-setup", "accessibility");
       }
     } else {
-      this.paste.copy(finalText);
+      await this.paste.copy(finalText);
       notice = "Copied to the clipboard.";
     }
 

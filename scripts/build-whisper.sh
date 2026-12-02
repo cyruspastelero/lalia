@@ -27,11 +27,11 @@ if [[ "$ACTUAL" != "$COMMIT" ]]; then
   exit 1
 fi
 
+# Start from exactly the pinned tree (only the out/ build folder may stay), then apply
 # Lalia's one change to whisper.cpp: no CORS, and a per-launch token on every request.
-if ! git -C "$SRC" apply --reverse --check "$PATCH" 2>/dev/null; then
-  git -C "$SRC" checkout --quiet -- .
-  git -C "$SRC" apply "$PATCH"
-fi
+git -C "$SRC" checkout --quiet -- .
+git -C "$SRC" clean --quiet -fdx --exclude=out
+git -C "$SRC" apply "$PATCH"
 
 cmake -S "$SRC" -B "$SRC/out" \
   -DCMAKE_BUILD_TYPE=Release \

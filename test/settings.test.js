@@ -56,3 +56,9 @@ test("a corrupt settings file falls back to defaults instead of crashing", () =>
   fs.writeFileSync(path.join(dir, "settings.json"), "{not json");
   assert.deepEqual(new SettingsStore(dir).get(), sanitize({}));
 });
+
+test("an endpoint that breaks the https-or-localhost rule is never stored", () => {
+  assert.equal(sanitize({ litellm: { baseUrl: "http://llm.example.com" } }).litellm.baseUrl, DEFAULTS.litellm.baseUrl);
+  assert.equal(sanitize({ litellm: { baseUrl: "https://user:pw@llm.example.com" } }).litellm.baseUrl, DEFAULTS.litellm.baseUrl);
+  assert.equal(sanitize({ litellm: { baseUrl: "https://llm.example.com/v1" } }).litellm.baseUrl, "https://llm.example.com/v1");
+});

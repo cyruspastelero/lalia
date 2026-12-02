@@ -37,9 +37,12 @@ class AppleAI {
     return this.cached;
   }
 
-  run(args, input, timeoutMs) {
+  run(args, input, timeoutMs, signal) {
     return new Promise((resolve, reject) => {
+      if (signal?.aborted) return reject(new Error("Cancelled."));
       const child = spawn(this.binaryPath, args, { stdio: ["pipe", "pipe", "pipe"] });
+      const abort = () => child.kill("SIGKILL");
+      signal?.addEventListener("abort", abort, { once: true });
       let stdout = "";
       let stderr = "";
       const timer = setTimeout(() => child.kill("SIGKILL"), timeoutMs);
@@ -50,9 +53,11 @@ class AppleAI {
         stderr += chunk;
       });
       child.on("error", reject);
-      child.on("exit", (code, signal) => {
+      child.on("exit", (code, killedBy) => {
         clearTimeout(timer);
-        if (signal) return reject(new Error("Apple's on-device model took too long."));
+        signal?.removeEventListener("abort", abort);
+        if (signal?.aborted) return reject(new Error("Cancelled."));
+        if (killedBy) return reject(new Error("Apple's on-device model took too long."));
         if (code !== 0) return reject(new Error(stderr.trim() || "Apple's on-device model failed."));
         try {
           const text = JSON.parse(stdout).text;
@@ -66,17 +71,17 @@ class AppleAI {
     });
   }
 
-  cleanup({ instructions, text }) {
-    return this.run(["cleanup"], JSON.stringify({ instructions, text }), 30_000);
+  cleanup({ instructions, text, signal }) {
+    return this.run(["cleanup"], JSON.stringify({ instructions, text }), 30_000, signal);
   }
 
   /** Writes the WAV to an owner-only temp folder for the helper, and removes it afterwards. */
-  async transcribe({ wav, locale }) {
+  async transcribe({ wav, locale, signal }) {
     const folder = fs.mkdtempSync(path.join(os.tmpdir(), "lalia-"));
     const file = path.join(folder, "dictation.wav");
     try {
       fs.writeFileSync(file, wav, { mode: 0o600 });
-      return await this.run(["transcribe", file, locale], "", 120_000);
+      return await this.run(["transcribe", file, locale], "", 120_000, signal);
     } finally {
       fs.rmSync(folder, { recursive: true, force: true });
     }

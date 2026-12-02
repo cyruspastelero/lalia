@@ -4,6 +4,7 @@
 
 const fs = require("node:fs");
 const path = require("node:path");
+const { validateEndpoint } = require("./endpointPolicy");
 
 const DEFAULT_CLEANUP_PROMPT = [
   "You clean up dictated text. Fix punctuation, capitalization and obvious transcription errors.",
@@ -89,6 +90,15 @@ function sanitizeList(key, value) {
   return undefined;
 }
 
+function validEndpoint(value) {
+  try {
+    validateEndpoint(value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** Returns `defaults` overlaid with every value in `input` that has the right type. */
 function sanitize(input, defaults = DEFAULTS, prefix = "") {
   const result = {};
@@ -107,6 +117,8 @@ function sanitize(input, defaults = DEFAULTS, prefix = "") {
     } else if (typeof value === "number") {
       const [min, max] = LIMITS[key] || [-Infinity, Infinity];
       result[name] = Number.isFinite(value) ? Math.min(max, Math.max(min, Math.round(value))) : fallback;
+    } else if (key === "litellm.baseUrl") {
+      result[name] = validEndpoint(value) ? value.trim().slice(0, 2000) : fallback;
     } else if (typeof value === "string") {
       result[name] = value.slice(0, MAX_STRING);
     } else {

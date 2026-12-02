@@ -3,7 +3,8 @@
 // controller. Hold keys (Fn, right-side modifiers) come from lalia-keys, the Globe key
 // listener kept from OpenWhispr; a toggle shortcut uses Electron's globalShortcut.
 
-const { spawn } = require("node:child_process");
+const { execFile, spawn } = require("node:child_process");
+const fs = require("node:fs");
 const { EventEmitter } = require("node:events");
 const path = require("node:path");
 const { globalShortcut } = require("electron");
@@ -30,6 +31,7 @@ class Hotkeys extends EventEmitter {
     this.unregisterShortcut();
     if (hotkey.mode === "toggle") {
       this.stopListener();
+      this.restoreLeftoverGlobePreference();
       return this.registerShortcut(hotkey.toggleShortcut);
     }
     this.restarts = 0;
@@ -63,6 +65,19 @@ class Hotkeys extends EventEmitter {
 
   wantsGlobeSuppressed() {
     return this.config?.holdKey === "fn" && this.config?.suppressGlobeAction;
+  }
+
+  /**
+   * If a listener was killed while it had the Globe key's system action switched off, the
+   * marker it left says what to put back. The running listener does this itself on start,
+   * so this is for when none will run.
+   */
+  restoreLeftoverGlobePreference() {
+    if (!fs.existsSync(this.globeStatePath)) return;
+    execFile(this.listenerPath, ["--restore-leftover-globe-preference", "--globe-preference-state", this.globeStatePath], { timeout: 10_000 }, (error) => {
+      if (error) this.log.warn("couldn't restore the Globe key setting", { error: error.message });
+      else this.log.info("restored the Globe key setting left by an earlier run");
+    });
   }
 
   startListener() {

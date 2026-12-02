@@ -1,6 +1,19 @@
 import Cocoa
 import Carbon.HIToolbox
 
+// `--put` copies stdin to the clipboard and exits. Lalia's every copy goes through here, so
+// a transcript is marked transient (clipboard managers skip it) and stays off Universal
+// Clipboard. Needs no Accessibility access.
+if CommandLine.arguments.contains("--put") {
+    let text = String(decoding: FileHandle.standardInput.readDataToEndOfFile(), as: UTF8.self)
+    let pasteboard = NSPasteboard.general
+    pasteboard.prepareForNewContents(with: .currentHostOnly)
+    let item = NSPasteboardItem()
+    item.setData(Data(), forType: NSPasteboard.PasteboardType("org.nspasteboard.TransientType"))
+    item.setString(text, forType: .string)
+    exit(pasteboard.writeObjects([item]) ? 0 : 1)
+}
+
 if !AXIsProcessTrusted() {
     guard #available(macOS 27.3, *), CGPreflightPostEventAccess() else {
         exit(2)

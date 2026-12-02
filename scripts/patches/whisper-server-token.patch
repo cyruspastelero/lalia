@@ -1,8 +1,8 @@
 diff --git a/examples/server/server.cpp b/examples/server/server.cpp
-index 9ef0205..6e4a8e6 100644
+index 9ef0205..b755ec6 100644
 --- a/examples/server/server.cpp
 +++ b/examples/server/server.cpp
-@@ -740,9 +740,18 @@ int main(int argc, char ** argv) {
+@@ -740,9 +740,22 @@ int main(int argc, char ** argv) {
      state.store(SERVER_STATE_READY);
  
  
@@ -12,13 +12,17 @@ index 9ef0205..6e4a8e6 100644
 +    // Lalia: no CORS, and only the app that started this server (which holds the
 +    // per-launch token from LALIA_SERVER_TOKEN) may call it. Without a token, nothing is served.
 +    svr->set_default_headers({{"Server", "whisper.cpp"}});
++    // LALIA_SERVER_PROOF is never sent by the app: echoing it back proves to the app that it
++    // reached this process, not another one that grabbed the port first.
 +    static const std::string lalia_token = std::getenv("LALIA_SERVER_TOKEN") ? std::getenv("LALIA_SERVER_TOKEN") : "";
++    static const std::string lalia_proof = std::getenv("LALIA_SERVER_PROOF") ? std::getenv("LALIA_SERVER_PROOF") : "";
 +    svr->set_pre_routing_handler([](const Request & req, Response & res) {
 +        if (lalia_token.size() < 32 || req.get_header_value("Authorization") != "Bearer " + lalia_token) {
 +            res.status = 401;
 +            res.set_content("{\"error\":\"unauthorized\"}", "application/json");
 +            return Server::HandlerResponse::Handled;
 +        }
++        res.set_header("X-Lalia-Proof", lalia_proof);
 +        return Server::HandlerResponse::Unhandled;
 +    });
  

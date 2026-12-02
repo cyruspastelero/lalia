@@ -50,4 +50,19 @@ function finishForPaste(text, { addTrailingSpace }) {
   return addTrailingSpace && !/\s$/.test(trimmed) ? `${trimmed} ` : trimmed;
 }
 
-module.exports = { cleanTranscript, applyReplacements, applySpelling, vocabularyPrompt, finishForPaste };
+/**
+ * A cleanup model may only tidy the dictation. Text that grew a lot, or gained line breaks
+ * or control characters the speaker never said, is a model answering or following
+ * instructions in the dictation, and pasting that (into a terminal, say) could run it.
+ */
+function plausibleCleanup(original, cleaned) {
+  if (!cleaned.trim()) return false;
+  if (cleaned.length > original.length * 1.5 + 40) return false;
+  // eslint-disable-next-line no-control-regex
+  const control = /[\u0000-\u0008\u000b-\u001f\u007f]/;
+  if (control.test(cleaned)) return false;
+  const breaks = (value) => (value.match(/\n/g) || []).length;
+  return breaks(cleaned) <= breaks(original);
+}
+
+module.exports = { plausibleCleanup, cleanTranscript, applyReplacements, applySpelling, vocabularyPrompt, finishForPaste };

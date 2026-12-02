@@ -51,7 +51,10 @@ class EndpointClient {
     if (!response.ok) {
       const detail = data?.error?.message || data?.error || data?.detail || "";
       const hint = response.status === 401 ? " Check the API key." : "";
-      throw new Error(`The AI endpoint answered ${response.status}.${hint} ${typeof detail === "string" ? detail.slice(0, 300) : ""}`.trim());
+      const error = new Error(`The AI endpoint answered ${response.status}.${hint} ${typeof detail === "string" ? detail.slice(0, 300) : ""}`.trim());
+      // The server's own words can quote the dictation back, so the log gets the status only.
+      error.logMessage = `The AI endpoint answered ${response.status}.`;
+      throw error;
     }
     if (data === null) throw new Error("The AI endpoint sent something that isn't JSON.");
     return data;
