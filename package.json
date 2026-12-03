@@ -80,12 +80,6 @@
           "arch": [
             "arm64"
           ]
-        },
-        {
-          "target": "zip",
-          "arch": [
-            "arm64"
-          ]
         }
       ],
       "category": "public.app-category.productivity",
@@ -102,7 +96,8 @@
       }
     },
     "dmg": {
-      "title": "Lalia"
+      "title": "Lalia",
+      "writeUpdateInfo": false
     },
     "publish": null,
     "afterPack": "scripts/after-pack.cjs"
