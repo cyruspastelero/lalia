@@ -26,3 +26,9 @@ test("a real model passes the check", { skip: !process.env.LALIA_TEST_MODEL && "
   fs.symlinkSync(process.env.LALIA_TEST_MODEL, models.pathFor("base.en"));
   assert.equal(await models.verifiedPath("base.en"), models.pathFor("base.en"));
 });
+
+test("a catalog model downloads outside the locked-down renderer session", { skip: !process.env.LALIA_TEST_DOWNLOAD && "set LALIA_TEST_DOWNLOAD=1 (fetches 78 MB)" }, async () => {
+  const models = new ModelStore(fs.mkdtempSync(path.join(os.tmpdir(), "lalia-models-")));
+  await models.download("tiny.en");
+  assert.equal(await models.verifiedPath("tiny.en"), models.pathFor("tiny.en"));
+});

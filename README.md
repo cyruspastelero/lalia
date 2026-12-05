@@ -126,7 +126,7 @@ npm start               # build the pages and run the app
 npm run check           # typecheck and tests
 ```
 
-The tests run against real dependencies: a real local HTTP server for the endpoint client, real SQLite for history, and the real `whisper-server` with a real model transcribing speech made with `say`. Set `LALIA_TEST_MODEL` to a `ggml-*.bin` file, or download Base in the app first. Without a model, the whisper tests are skipped.
+The tests run against real dependencies: a real local HTTP server for the endpoint client, real SQLite for history, and the real `whisper-server` with a real model transcribing speech made with `say`. Set `LALIA_TEST_MODEL` to a `ggml-*.bin` file, or download Base in the app first. Without a model, the whisper tests are skipped. Set `LALIA_TEST_DOWNLOAD=1` to also test a real model download (78 MB).
 
 How the code is laid out:
 

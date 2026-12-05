@@ -5,7 +5,6 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { createHash } = require("node:crypto");
-const { net } = require("electron");
 
 const SOURCE = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main";
 
@@ -100,7 +99,9 @@ class ModelStore {
     const target = this.pathFor(id);
     const partial = `${target}.part`;
     try {
-      const response = await net.fetch(`${SOURCE}/ggml-${model.id}.bin`, { signal: controller.signal });
+      // Node's fetch, not Electron's net.fetch: that one runs on the default session, whose
+      // request filter (lockDownSession in main.js) blocks everything but lalia:// pages.
+      const response = await fetch(`${SOURCE}/ggml-${model.id}.bin`, { signal: controller.signal });
       if (!response.ok || !response.body) throw new Error(`The download server answered ${response.status}.`);
 
       const hash = createHash("sha256");
