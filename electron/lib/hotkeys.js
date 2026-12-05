@@ -1,7 +1,7 @@
 "use strict";
 // Turns key events into "press" / "release" / "interrupt" / "toggle" for the dictation
 // controller. Hold keys (Fn, right-side modifiers) come from lalia-keys, the Globe key
-// listener kept from OpenWhispr; a toggle shortcut uses Electron's globalShortcut.
+// listener; a toggle shortcut uses Electron's globalShortcut.
 
 const { execFile, spawn } = require("node:child_process");
 const fs = require("node:fs");

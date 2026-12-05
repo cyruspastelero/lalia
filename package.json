@@ -51,6 +51,8 @@
       "!**/*.map"
     ],
     "extraResources": [
+      "LICENSE",
+      "NOTICE.md",
       {
         "from": "build/bin",
         "to": "bin",

@@ -1,6 +1,6 @@
 "use strict";
-// Puts text into the frontmost app with lalia-paste (the fast-paste helper kept from
-// OpenWhispr), then gives the user's clipboard back once the app has read the transcript.
+// Puts text into the frontmost app with lalia-paste (the fast-paste helper),
+// then gives the user's clipboard back once the app has read the transcript.
 
 const { spawn } = require("node:child_process");
 const { randomUUID } = require("node:crypto");

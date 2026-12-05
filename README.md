@@ -141,7 +141,7 @@ How the code is laid out:
 
 ## Credits
 
-Lalia began as a fork of [OpenWhispr](https://github.com/OpenWhispr/openwhispr) by the OpenWhispr team. Its Globe-key listener and paste helper are still here, and much of what Lalia knows about dictation on macOS came from reading their code. Speech recognition is [whisper.cpp](https://github.com/ggml-org/whisper.cpp) by the ggml authors, running OpenAI's Whisper models. The typeface is [Geist](https://vercel.com/font). Full notices are in [NOTICE.md](NOTICE.md).
+Speech recognition is [whisper.cpp](https://github.com/ggml-org/whisper.cpp) by the ggml authors, running OpenAI's Whisper models. The typeface is [Geist](https://vercel.com/font). Full notices are in [NOTICE.md](NOTICE.md).
 
 ## License
 
